@@ -1,0 +1,19 @@
+# Local/demo stack: PostgreSQL (database "defaultdb") + the API. Put it behind HTTPS before real use.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: defaultdb
+      POSTGRES_USER: ${LLA_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${LLA_DB_PASSWORD:?set LLA_DB_PASSWORD}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U ${LLA_DB_USER:-postgres} -d defaultdb"], interval: 5s, retries: 10 }
+  api:
+    build: .
+    env_file: .env
+    environment:
+      LLA_DB_HOST: db
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["files:/var/lib/lla/storage"]
+volumes: { pgdata: {}, files: {} }
